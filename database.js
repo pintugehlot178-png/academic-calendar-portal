@@ -390,13 +390,8 @@ async function logActivity(actor, action, targetTitle) {
         'INSERT INTO activity_logs (id, actor, action, target_title, created_at) VALUES (?, ?, ?, ?, ?)',
         [id, actor, action, targetTitle || '', new Date().toISOString()]
     );
-    // Keep only recent 100 logs
-    const oldRows = await all('SELECT id FROM activity_logs ORDER BY created_at DESC LIMIT -1 OFFSET 100');
-    if (oldRows && oldRows.length > 0 && !isPostgres) {
-        for (const r of oldRows) {
-            await run('DELETE FROM activity_logs WHERE id = ?', [r.id]);
-        }
-    }
+    // Keep only recent 100 logs (compatible with both PostgreSQL and SQLite)
+    await run('DELETE FROM activity_logs WHERE id NOT IN (SELECT id FROM activity_logs ORDER BY created_at DESC LIMIT 100)');
 }
 
 async function getRecentLogs(limit = 30) {
